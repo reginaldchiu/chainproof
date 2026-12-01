@@ -160,6 +160,10 @@ func TestCalculateReaderContextNilContext(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected an error for nil context")
 	}
+
+	if !errors.Is(err, ErrInvalidArgument) {
+		t.Fatalf("expected ErrInvalidArgument, got %v", err)
+	}
 }
 
 func TestCalculateReaderContextNilReader(t *testing.T) {
@@ -174,5 +178,9 @@ func TestCalculateReaderContextNilReader(t *testing.T) {
 
 	if err == nil {
 		t.Fatal("expected an error for nil reader")
+	}
+
+	if !errors.Is(err, ErrInvalidArgument) {
+		t.Fatalf("expected ErrInvalidArgument, got %v", err)
 	}
 }
