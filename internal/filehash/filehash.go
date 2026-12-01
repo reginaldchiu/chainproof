@@ -9,6 +9,22 @@ import (
 	"os"
 )
 
+// CalculateReader calculates the SHA-256 fingerprint of data
+// read from the provided io.Reader
+func CalculateReader(reader io.Reader) (string, error) {
+	if reader == nil {
+		return "", fmt.Errorf("calculate SHA-256: reader is nil")
+	}
+
+	hasher := sha256.New()
+
+	if _, err := io.Copy(hasher, reader); err != nil {
+		return "", fmt.Errorf("calculate SHA-256: %w", err)
+	}
+
+	return hex.EncodeToString(hasher.Sum(nil)), nil
+}
+
 // Calculate calculate the SHA-256 fingerprint of a file.
 func Calculate(path string) (string, error) {
 	file, err := os.Open(path)
@@ -17,13 +33,10 @@ func Calculate(path string) (string, error) {
 	}
 	defer file.Close()
 
-	hasher := sha256.New()
-
-	if _, err := io.Copy(hasher, file); err != nil {
-		return "", fmt.Errorf("calculate SHA-256 for file %q: %w", path, err)
+	hash, err := CalculateReader(file)
+	if err != nil {
+		return "", fmt.Errorf("calculate fingerprint for file %q: %w", path, err)
 	}
 
-	hash := hasher.Sum(nil)
-
-	return hex.EncodeToString(hash), nil
+	return hash, nil
 }
