@@ -1,0 +1,15 @@
+# Foundry build artifacts
+out/
+cache/
+
+# Deployment artifacts
+broadcast/
+
+# Solidity coverage
+lcov.info
+coverage/
+
+# Local environment
+.env
+.env.*
+!.env.example
