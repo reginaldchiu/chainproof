@@ -70,7 +70,7 @@ func CalculateReaderContext(
 	}
 
 	if err := ctx.Err(); err != nil {
-		return "", fmt.Errorf("calcuate SHA-256: %w", err)
+		return "", fmt.Errorf("calculate SHA-256: %w", err)
 	}
 
 	return hex.EncodeToString(hasher.Sum(nil)), nil

@@ -119,6 +119,10 @@ func TestCalculateReaderContextCanceledDuringRead(t *testing.T) {
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("expected context.Canceled, got %v", err)
 	}
+
+	if errors.Is(err, ErrReadFailed) {
+		t.Error("context cancellation should not be classified as ErrReadFailed")
+	}
 }
 
 func TestCalculateReaderContextDeadlineExceeded(t *testing.T) {
