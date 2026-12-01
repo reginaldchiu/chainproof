@@ -111,3 +111,24 @@ func TestCalculateOpenFailureAsPathError(t *testing.T) {
 		t.Errorf("expected operation 'open', got %q", pathErr.Op)
 	}
 }
+
+func TestCalculateReaderContextReaderReturnsContextCanceled(t *testing.T) {
+	_, err := CalculateReaderContext(
+		context.Background(),
+		&errorReader{
+			err: context.Canceled,
+		},
+	)
+
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+
+	if !errors.Is(err, ErrReadFailed) {
+		t.Errorf("expected ErrReadFailed, got %v", err)
+	}
+
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("expected original context.Canceled to be preserved, got %v", err)
+	}
+}

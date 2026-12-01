@@ -62,8 +62,8 @@ func CalculateReaderContext(
 	}
 
 	if _, err := io.Copy(hasher, contextReader); err != nil {
-		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-			return "", fmt.Errorf("calculate SHA-256: %w", err)
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return "", fmt.Errorf("calculate SHA-256: %w", ctxErr)
 		}
 
 		return "", fmt.Errorf("%w: calculate SHA-256: %w", ErrReadFailed, err)
