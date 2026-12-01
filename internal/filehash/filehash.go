@@ -5,9 +5,21 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"os"
+)
+
+var (
+	// ErrInvalidArgument indicates that a required argument is invalid.
+	ErrInvalidArgument = errors.New("invalid argument")
+
+	// ErrReadFailed indicates that reading input data failed.
+	ErrReadFailed = errors.New("read failed")
+
+	// ErrOpenFailed indicates that opening a file failed.
+	ErrOpenFailed = errors.New("open failed")
 )
 
 // contextReader checks the context before each read operation.
@@ -31,11 +43,11 @@ func CalculateReaderContext(
 	reader io.Reader,
 ) (string, error) {
 	if ctx == nil {
-		return "", fmt.Errorf("calculate SHA-256: context is nul")
+		return "", fmt.Errorf("%w: context is null", ErrInvalidArgument)
 	}
 
 	if reader == nil {
-		return "", fmt.Errorf("calculate SHA-256: reader is nil")
+		return "", fmt.Errorf("%w: reader is nil", ErrInvalidArgument)
 	}
 
 	if err := ctx.Err(); err != nil {
@@ -50,11 +62,15 @@ func CalculateReaderContext(
 	}
 
 	if _, err := io.Copy(hasher, contextReader); err != nil {
-		return "", fmt.Errorf("calculate SHA-256: %w", err)
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return "", fmt.Errorf("calculate SHA-256: %w", ctxErr)
+		}
+
+		return "", fmt.Errorf("%w: calculate SHA-256: %w", ErrReadFailed, err)
 	}
 
 	if err := ctx.Err(); err != nil {
-		return "", fmt.Errorf("calcuate SHA-256: %w", err)
+		return "", fmt.Errorf("calculate SHA-256: %w", err)
 	}
 
 	return hex.EncodeToString(hasher.Sum(nil)), nil
@@ -68,9 +84,13 @@ func CalculateReader(reader io.Reader) (string, error) {
 
 // Calculate calculates the SHA-256 fingerprint of a local file.
 func Calculate(path string) (string, error) {
+	if path == "" {
+		return "", fmt.Errorf("%w: file path is empty", ErrInvalidArgument)
+	}
+
 	file, err := os.Open(path)
 	if err != nil {
-		return "", fmt.Errorf("open file %q: %w", path, err)
+		return "", fmt.Errorf("%w: open file %q: %w", ErrOpenFailed, path, err)
 	}
 	defer file.Close()
 

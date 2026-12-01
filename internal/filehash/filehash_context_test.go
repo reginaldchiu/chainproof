@@ -119,6 +119,10 @@ func TestCalculateReaderContextCanceledDuringRead(t *testing.T) {
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("expected context.Canceled, got %v", err)
 	}
+
+	if errors.Is(err, ErrReadFailed) {
+		t.Error("context cancellation should not be classified as ErrReadFailed")
+	}
 }
 
 func TestCalculateReaderContextDeadlineExceeded(t *testing.T) {
@@ -160,6 +164,10 @@ func TestCalculateReaderContextNilContext(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected an error for nil context")
 	}
+
+	if !errors.Is(err, ErrInvalidArgument) {
+		t.Fatalf("expected ErrInvalidArgument, got %v", err)
+	}
 }
 
 func TestCalculateReaderContextNilReader(t *testing.T) {
@@ -174,5 +182,9 @@ func TestCalculateReaderContextNilReader(t *testing.T) {
 
 	if err == nil {
 		t.Fatal("expected an error for nil reader")
+	}
+
+	if !errors.Is(err, ErrInvalidArgument) {
+		t.Fatalf("expected ErrInvalidArgument, got %v", err)
 	}
 }
