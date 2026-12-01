@@ -1,0 +1,24 @@
+# Go
+/bin/
+/dist/
+/build/
+*.exe
+*.test
+*.out
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Coverage
+coverage.out
+coverage.html
+
+# Local data
+/data/
