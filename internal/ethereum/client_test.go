@@ -1,12 +1,14 @@
 package ethereum
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"math/big"
 	"strings"
 	"testing"
 
+	geth "github.com/ethereum/go-ethereum"
 	"github.com/ethereum/go-ethereum/common"
 )
 
@@ -16,6 +18,11 @@ type fakeRPCClient struct {
 	balance     *big.Int
 	balanceErr  error
 	closeCalled bool
+
+	callResult []byte
+	callErr    error
+	callTo     *common.Address
+	callData   []byte
 
 	lastAddress common.Address
 }
@@ -42,6 +49,25 @@ func (f *fakeRPCClient) BalanceAt(
 	f.lastAddress = address
 
 	return f.balance, f.balanceErr
+}
+
+func (f *fakeRPCClient) CallContract(
+	ctx context.Context,
+	call geth.CallMsg,
+	blockNumber *big.Int,
+) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	if call.To != nil {
+		address := *call.To
+		f.callTo = &address
+	}
+
+	f.callData = append([]byte(nil), call.Data...)
+
+	return f.callResult, f.callErr
 }
 
 func (f *fakeRPCClient) Close() {
@@ -414,5 +440,128 @@ func TestErrorMessages(t *testing.T) {
 
 	if !strings.Contains(err.Error(), "connection refused") {
 		t.Fatalf("unexpected error message: %v", err)
+	}
+}
+
+func TestClientCallContract(t *testing.T) {
+	expectedAddress := common.HexToAddress("0x5FbDB2315678afecb367f032d93F642f64180aa3")
+	expectedData := []byte{0x12, 0x34, 0x56}
+	expectedResult := []byte{0xab, 0xcd}
+
+	fake := &fakeRPCClient{
+		callResult: expectedResult,
+	}
+
+	client := newClient(fake)
+
+	got, err := client.CallContract(
+		context.Background(),
+		expectedAddress,
+		expectedData,
+	)
+	if err != nil {
+		t.Fatalf("CallContract() error = %v", err)
+	}
+
+	if fake.callTo == nil || *fake.callTo != expectedAddress {
+		t.Fatalf("unexpected contract address: %v", fake.callTo)
+	}
+
+	if !bytes.Equal(fake.callData, expectedData) {
+		t.Fatalf("call data = %x, want %x", fake.callData, expectedData)
+	}
+
+	if !bytes.Equal(got, expectedResult) {
+		t.Fatalf("result = %x, want %x", got, expectedResult)
+	}
+
+	got[0] = 0x00
+
+	if fake.callResult[0] != 0xab {
+		t.Fatal("CallContract() returned internal RPC data")
+	}
+}
+
+func TestClientCallContractRPCError(t *testing.T) {
+	expectedErr := errors.New("execution reverted")
+
+	client := newClient(&fakeRPCClient{
+		callErr: expectedErr,
+	})
+
+	_, err := client.CallContract(
+		context.Background(),
+		common.HexToAddress("0x5FbDB2315678afecb367f032d93F642f64180aa3"),
+		[]byte{0x12},
+	)
+
+	if !errors.Is(err, ErrRPCFailed) {
+		t.Fatalf("expected ErrRPCFailed, got %v", err)
+	}
+
+	if !errors.Is(err, expectedErr) {
+		t.Fatalf("expected underlying error, got %v", err)
+	}
+}
+
+func TestClientCallContractNilContext(t *testing.T) {
+	client := newClient(&fakeRPCClient{})
+
+	_, err := client.CallContract(
+		nil,
+		common.Address{},
+		nil,
+	)
+
+	if !errors.Is(err, ErrInvalidArgument) {
+		t.Fatalf("expected ErrInvalidArgument, got %v", err)
+	}
+}
+
+func TestClientCallContractNilReceiver(t *testing.T) {
+	var client *Client
+
+	_, err := client.CallContract(
+		context.Background(),
+		common.Address{},
+		nil,
+	)
+
+	if !errors.Is(err, ErrInvalidArgument) {
+		t.Fatalf("expected ErrInvalidArgument, got %v", err)
+	}
+}
+
+func TestClientCallContractCanceledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	client := newClient(&fakeRPCClient{})
+
+	_, err := client.CallContract(
+		ctx,
+		common.Address{},
+		nil,
+	)
+
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled, got %v", err)
+	}
+}
+
+func TestClientCallContractClosedClient(t *testing.T) {
+	fake := &fakeRPCClient{}
+	client := newClient(fake)
+
+	client.Close()
+
+	_, err := client.CallContract(
+		context.Background(),
+		common.Address{},
+		nil,
+	)
+
+	if !errors.Is(err, ErrClientClosed) {
+		t.Fatalf("expected ErrClientClosed, got %v", err)
 	}
 }
