@@ -431,3 +431,35 @@ func TestFileRegistryReaderClosedClient(t *testing.T) {
 		t.Fatalf("expected ErrClientClosed, got %v", err)
 	}
 }
+
+func TestFileRegistryReaderZeroValueExists(t *testing.T) {
+	var reader FileRegistryReader
+
+	_, err := reader.Exists(
+		context.Background(),
+		common.Hash{},
+	)
+
+	if !errors.Is(err, ErrInvalidArgument) {
+		t.Fatalf(
+			"expected ErrInvalidArgument, got %v",
+			err,
+		)
+	}
+}
+
+func TestFileRegistryReaderZeroValueGetRecord(t *testing.T) {
+	var reader FileRegistryReader
+
+	_, err := reader.GetRecord(
+		context.Background(),
+		common.Hash{},
+	)
+
+	if !errors.Is(err, ErrInvalidArgument) {
+		t.Fatalf(
+			"expected ErrInvalidArgument, got %v",
+			err,
+		)
+	}
+}
