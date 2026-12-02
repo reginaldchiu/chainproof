@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	geth "github.com/ethereum/go-ethereum"
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/ethclient"
 )
@@ -33,13 +34,18 @@ type rpcClient interface {
 		blockNumber *big.Int,
 	) (*big.Int, error)
 
+	CallContract(
+		ctx context.Context,
+		call geth.CallMsg,
+		blockNumber *big.Int,
+	) ([]byte, error)
+
 	Close()
 }
 
 // Client provides access to an Ethereum JSON-RPC endpoint.
 type Client struct {
-	rpc rpcClient
-
+	rpc    rpcClient
 	mu     sync.RWMutex
 	closed bool
 }
@@ -221,6 +227,43 @@ func (c *Client) Balance(
 	}
 
 	return new(big.Int).Set(balance), nil
+}
+
+func (c *Client) CallContract(
+	ctx context.Context,
+	to common.Address,
+	data []byte,
+) ([]byte, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("%w: context is nil", ErrInvalidArgument)
+	}
+
+	if c == nil {
+		return nil, fmt.Errorf("%w: client is nil", ErrInvalidArgument)
+	}
+
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	if c.closed {
+		return nil, ErrClientClosed
+	}
+
+	if err := ctx.Err(); err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrRPCFailed, err)
+	}
+
+	call := geth.CallMsg{
+		To:   &to,
+		Data: append([]byte(nil), data...),
+	}
+
+	result, err := c.rpc.CallContract(ctx, call, nil)
+	if err != nil {
+		return nil, fmt.Errorf("%w: call contract at %s: %w", ErrRPCFailed, to.Hex(), err)
+	}
+
+	return append([]byte(nil), result...), nil
 }
 
 // Close releases the underlying RPC connection.
