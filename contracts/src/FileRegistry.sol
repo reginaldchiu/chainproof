@@ -1,4 +1,3 @@
-
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.39;
 
@@ -39,11 +38,7 @@ contract FileRegistry {
     /// @param digest The SHA-256 fingerprint of the file.
     /// @param registrant The wallet address that registered the fingerprint.
     /// @param timestamp The block timestamp when registration occurred.
-    event FileRegistered(
-        bytes32 indexed digest,
-        address indexed registrant,
-        uint96 timestamp
-    );
+    event FileRegistered(bytes32 indexed digest, address indexed registrant, uint96 timestamp);
 
     // -------------------------------------------------------------------------
     // Storage
@@ -73,10 +68,7 @@ contract FileRegistry {
         // forge-lint: disable-next-line(unsafe-typecast)
         uint96 timestamp = uint96(block.timestamp);
 
-        records[digest] = FileRecord({
-            registrant: msg.sender,
-            timestamp: timestamp
-        });
+        records[digest] = FileRecord({registrant: msg.sender, timestamp: timestamp});
 
         emit FileRegistered(digest, msg.sender, timestamp);
     }
@@ -92,9 +84,7 @@ contract FileRegistry {
     /// @param digest The SHA-256 fingerprint of the file.
     /// @return registrant The wallet address that registered the fingerprint.
     /// @return timestamp The block timestamp of registration.
-    function getRecord(
-        bytes32 digest
-    ) external view returns (address registrant, uint96 timestamp) {
+    function getRecord(bytes32 digest) external view returns (address registrant, uint96 timestamp) {
         FileRecord storage record = records[digest];
 
         if (record.registrant == address(0)) {
