@@ -74,6 +74,14 @@ func (r *FileRegistryReader) Exists(
 		)
 	}
 
+	if r.client == nil {
+		return false, fmt.Errorf("%w: ethereum client is nil", ErrInvalidArgument)
+	}
+
+	if r.codec == nil {
+		return false, fmt.Errorf("%w: FileRegistry codec is nil", ErrInvalidArgument)
+	}
+
 	if err := ctx.Err(); err != nil {
 		return false, fmt.Errorf(
 			"check file existence: %w",
@@ -131,6 +139,14 @@ func (r *FileRegistryReader) GetRecord(
 			"%w: FileRegistry reader is nil",
 			ErrInvalidArgument,
 		)
+	}
+
+	if r.client == nil {
+		return FileRecord{}, fmt.Errorf("%w: ethereum client is nil", ErrInvalidArgument)
+	}
+
+	if r.codec == nil {
+		return FileRecord{}, fmt.Errorf("%w: FileRegistry codec is nil", ErrInvalidArgument)
 	}
 
 	if err := ctx.Err(); err != nil {
