@@ -70,3 +70,38 @@ func TestClientAnvilIntegration(t *testing.T) {
 	t.Logf("Account: %s", address.Hex())
 	t.Logf("Balance: %s Wei", balance)
 }
+
+func TestClientPendingNonceAnvilIntegration(t *testing.T) {
+	rpcURL := os.Getenv("CHAINPROOF_ETHEREUM_RPC_URL")
+	accountAddress := os.Getenv("CHAINPROOF_ETHEREUM_ACCOUNT")
+
+	if rpcURL == "" || accountAddress == "" {
+		t.Skip("Anvil integration environment is not configured")
+	}
+
+	account := common.HexToAddress(accountAddress)
+
+	if account == (common.Address{}) {
+		t.Fatal("invalid account address")
+	}
+
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		5*time.Second,
+	)
+	defer cancel()
+
+	client, err := NewClient(ctx, rpcURL)
+	if err != nil {
+		t.Fatalf("create ethereum client: %v", err)
+	}
+	defer client.Close()
+
+	nonce, err := client.PendingNonce(ctx, account)
+	if err != nil {
+		t.Fatalf("get pending nonce: %v", err)
+	}
+
+	t.Logf("Account: %s", account.Hex())
+	t.Logf("Pending Nonce: %d", nonce)
+}

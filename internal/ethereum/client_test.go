@@ -24,7 +24,24 @@ type fakeRPCClient struct {
 	callTo     *common.Address
 	callData   []byte
 
+	pendingNonce        uint64
+	pendingNonceErr     error
+	pendingNonceAccount common.Address
+
 	lastAddress common.Address
+}
+
+func (f *fakeRPCClient) PendingNonceAt(
+	ctx context.Context,
+	account common.Address,
+) (uint64, error) {
+	f.pendingNonceAccount = account
+
+	if f.pendingNonceErr != nil {
+		return 0, f.pendingNonceErr
+	}
+
+	return f.pendingNonce, nil
 }
 
 func (f *fakeRPCClient) ChainID(

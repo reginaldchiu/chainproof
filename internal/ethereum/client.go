@@ -40,6 +40,11 @@ type rpcClient interface {
 		blockNumber *big.Int,
 	) ([]byte, error)
 
+	PendingNonceAt(
+		ctx context.Context,
+		account common.Address,
+	) (uint64, error)
+
 	Close()
 }
 
@@ -283,4 +288,39 @@ func (c *Client) Close() {
 
 	c.closed = true
 	c.rpc.Close()
+}
+
+func (c *Client) PendingNonce(
+	ctx context.Context,
+	account common.Address,
+) (uint64, error) {
+	if c == nil {
+		return 0, fmt.Errorf("%w: ethercum client is nil", ErrInvalidArgument)
+	}
+
+	if ctx == nil {
+		return 0, fmt.Errorf("%w: context is nil", ErrInvalidArgument)
+	}
+
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+
+	if account == (common.Address{}) {
+		return 0, fmt.Errorf("%w: account address is zero", ErrInvalidArgument)
+	}
+
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	if c.closed {
+		return 0, ErrClientClosed
+	}
+
+	nonce, err := c.rpc.PendingNonceAt(ctx, account)
+	if err != nil {
+		return 0, fmt.Errorf("%w: get pending nonce: %v", ErrRPCFailed, err)
+	}
+
+	return nonce, nil
 }
